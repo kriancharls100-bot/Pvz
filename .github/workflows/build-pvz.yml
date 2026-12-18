@@ -57,6 +57,14 @@ jobs:
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Selected Gradle project: $PROJECT_DIR"
 
+      - name: Inspect failing Kotlin source
+        run: |
+          set -euo pipefail
+          echo '===== PazContent.kt ====='
+          find source -type f -name 'PazContent.kt' -exec sed -n '1,150p' {} \;
+          echo '===== PazNeoForge.kt ====='
+          find source -type f -name 'PazNeoForge.kt' -exec sed -n '1,120p' {} \;
+
       - name: Set up modern Gradle
         if: steps.locate.outputs.wrapper == ''
         uses: gradle/actions/setup-gradle@v4
