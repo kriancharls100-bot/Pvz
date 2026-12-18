@@ -57,6 +57,12 @@ jobs:
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Selected Gradle project: $PROJECT_DIR"
 
+      - name: Set up modern Gradle
+        if: steps.locate.outputs.wrapper == ''
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+
       - name: Make Gradle wrapper executable
         if: steps.locate.outputs.wrapper != ''
         run: chmod +x "${{ steps.locate.outputs.wrapper }}"
@@ -69,10 +75,7 @@ jobs:
       - name: Build with installed Gradle
         if: steps.locate.outputs.wrapper == ''
         working-directory: ${{ steps.locate.outputs.project_dir }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gradle
-          gradle --no-daemon clean build
+        run: gradle --no-daemon clean build
 
       - name: Collect JAR files
         if: always()
