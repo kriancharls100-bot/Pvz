@@ -66,12 +66,12 @@ jobs:
           content_file = next(Path("source").rglob("PazContent.kt"))
           content = content_file.read_text(encoding="utf-8")
 
-          old_import = "import net.minecraft.world.item.ItemStack\\n"
+          old_import = "import net.minecraft.world.item.ItemStack\n"
           if content.count(old_import) != 1:
               raise SystemExit("Unexpected PazContent.kt imports; refusing an unsafe patch.")
           content = content.replace(
               old_import,
-              old_import + "import java.util.function.Supplier\\n",
+              old_import + "import java.util.function.Supplier\n",
               1
           )
 
@@ -81,8 +81,8 @@ jobs:
               raise SystemExit("Creative tab registration was not found exactly once.")
           content = content.replace(old_tab, new_tab, 1)
 
-          old_close = "            .build()\\n    }\\n\\n    fun register"
-          new_close = "            .build()\\n        })\\n\\n    fun register"
+          old_close = "            .build()\n    }\n\n    fun register"
+          new_close = "            .build()\n        })\n\n    fun register"
           if content.count(old_close) != 1:
               raise SystemExit("Creative tab closing block was not found exactly once.")
           content = content.replace(old_close, new_close, 1)
@@ -90,12 +90,12 @@ jobs:
 
           entry_file = next(Path("source").rglob("PazNeoForge.kt"))
           entry = entry_file.read_text(encoding="utf-8")
-          old_api_import = "import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext\\n"
+          old_api_import = "import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext\n"
           if entry.count(old_api_import) != 1:
               raise SystemExit("Legacy FMLJavaModLoadingContext import was not found exactly once.")
           entry = entry.replace(
               old_api_import,
-              "import net.neoforged.bus.api.IEventBus\\n",
+              "import net.neoforged.bus.api.IEventBus\n",
               1
           )
           if entry.count("class PazNeoForge {") != 1:
