@@ -57,13 +57,59 @@ jobs:
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Selected Gradle project: $PROJECT_DIR"
 
-      - name: Inspect failing Kotlin source
+      - name: Apply NeoForge 1.21.1 Kotlin compatibility fixes
         run: |
           set -euo pipefail
-          echo '===== PazContent.kt ====='
-          find source -type f -name 'PazContent.kt' -exec sed -n '1,150p' {} \;
-          echo '===== PazNeoForge.kt ====='
-          find source -type f -name 'PazNeoForge.kt' -exec sed -n '1,120p' {} \;
+          python3 - <<'PY'
+          from pathlib import Path
+
+          content_file = next(Path("source").rglob("PazContent.kt"))
+          content = content_file.read_text(encoding="utf-8")
+
+          old_import = "import net.minecraft.world.item.ItemStack\\n"
+          if content.count(old_import) != 1:
+              raise SystemExit("Unexpected PazContent.kt imports; refusing an unsafe patch.")
+          content = content.replace(
+              old_import,
+              old_import + "import java.util.function.Supplier\\n",
+              1
+          )
+
+          old_tab = '    val MAIN_TAB = CREATIVE_TABS.register("main") {'
+          new_tab = '    val MAIN_TAB = CREATIVE_TABS.register("main", Supplier<CreativeModeTab> {'
+          if content.count(old_tab) != 1:
+              raise SystemExit("Creative tab registration was not found exactly once.")
+          content = content.replace(old_tab, new_tab, 1)
+
+          old_close = "            .build()\\n    }\\n\\n    fun register"
+          new_close = "            .build()\\n        })\\n\\n    fun register"
+          if content.count(old_close) != 1:
+              raise SystemExit("Creative tab closing block was not found exactly once.")
+          content = content.replace(old_close, new_close, 1)
+          content_file.write_text(content, encoding="utf-8")
+
+          entry_file = next(Path("source").rglob("PazNeoForge.kt"))
+          entry = entry_file.read_text(encoding="utf-8")
+          old_api_import = "import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext\\n"
+          if entry.count(old_api_import) != 1:
+              raise SystemExit("Legacy FMLJavaModLoadingContext import was not found exactly once.")
+          entry = entry.replace(
+              old_api_import,
+              "import net.neoforged.bus.api.IEventBus\\n",
+              1
+          )
+          if entry.count("class PazNeoForge {") != 1:
+              raise SystemExit("PazNeoForge class declaration was not found exactly once.")
+          entry = entry.replace("class PazNeoForge {", "class PazNeoForge(modEventBus: IEventBus) {", 1)
+          old_bus = "PazContent.register(FMLJavaModLoadingContext.get().modEventBus)"
+          if entry.count(old_bus) != 1:
+              raise SystemExit("Legacy mod event bus access was not found exactly once.")
+          entry = entry.replace(old_bus, "PazContent.register(modEventBus)", 1)
+          entry_file.write_text(entry, encoding="utf-8")
+
+          print("Applied explicit Supplier typing for the creative tab.")
+          print("Replaced the legacy FML context lookup with NeoForge IEventBus constructor injection.")
+          PY
 
       - name: Set up modern Gradle
         if: steps.locate.outputs.wrapper == ''
